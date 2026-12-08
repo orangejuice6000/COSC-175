@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#ad3023"><title>Menu Calculator</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#faf8f2;color:#28251f;font:16px/1.5 "DM Sans",Arial,sans-serif}button,input{font:inherit}button,a{touch-action:manipulation}button{cursor:pointer}button:disabled{opacity:.48;cursor:default}header{background:#a32e22;color:white;border-bottom:5px double #fff7df}header>div,main{max-width:1100px;margin:auto;padding:18px 32px}header>div,.row,.line{display:flex;align-items:center;justify-content:space-between;gap:14px}main{padding-top:48px}h1,h2,h3,p{margin:0}h1,h2,h3{font-family:Georgia,serif}h1{font-weight:normal;font-size:clamp(2.8rem,7vw,5.7rem);line-height:1.04;letter-spacing:-.06em}h2{font-size:2rem;letter-spacing:-.04em}h3{font-size:1.35rem}main>p{color:#605c52;margin:12px 0 38px}.layout{display:grid;grid-template-columns:1.45fr 1fr;gap:40px;align-items:start}.stripe{height:12px;background:repeating-linear-gradient(90deg,#b73d2e 0 25px,#faf3dc 25px 50px);border-top:2px solid #343028;border-bottom:1px solid #343028;margin-bottom:16px}.plain,.primary,.minus,.plus{border:1px solid #847c70;background:transparent;border-radius:5px;padding:7px 13px;color:#362c24}.primary,.plus{background:#a32e22;color:white;border-color:#a32e22}.plus{font-size:1.25rem;padding:2px 12px}.food{display:grid;grid-template-columns:30px 1fr auto auto;gap:14px;align-items:center;padding:21px 0;border-bottom:1px solid #d8d1c4}.food strong{font: bold 1.35rem Georgia,serif;overflow-wrap:anywhere}.num,.mono,.receipt{font-family:"Courier New",monospace}.num{color:#8a7064}.receipt{background:#fffef9;border:1px solid #d7d1c6;border-top:5px solid #39352c;padding:24px;box-shadow:3px 5px 0 #e7e2d7}.receipt h2{font-size:1.85rem}.ticket{margin:20px 0;padding:18px 0;border-block:1px dashed #a49b89}.ticket .line{gap:8px;margin:8px 0}.ticket .line span:first-child{overflow-wrap:anywhere}.receipt .primary{width:100%;margin-top:15px}.line strong{font-size:1.25rem}.minus{font:inherit;padding:0 6px}.muted,small{color:#6b6258}.total{margin-top:8px;padding-top:8px;border-top:1px solid #aaa}dialog{border:1px solid #524b40;border-radius:8px;background:#fffdf8;max-width:95vw;width:540px;padding:25px}dialog::backdrop{background:#30282080}.editrow{display:grid;grid-template-columns:1.4fr 1fr auto;gap:8px;align-items:end;margin:12px 0}input{width:100%;min-width:0;padding:7px;border:1px solid #918777;border-radius:3px}.editrow label{font-size:.87rem}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #12648b;outline-offset:3px}.empty{margin:8px 0}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}@media(max-width:700px){.layout{grid-template-columns:1fr;gap:25px}main,header>div{padding-left:18px;padding-right:18px}main{padding-top:32px}main>p{margin-bottom:24px}.food{padding:15px 0}.editrow{grid-template-columns:1fr .8fr auto}}
+header h1{font-size:clamp(2rem,4vw,3rem);margin:0;letter-spacing:-.04em}main{padding-bottom:48px}
+</style>
+<header><div><h1>Menu Calculator</h1></div></header>
+<main>
+<div class="layout"><section><div class="stripe"></div><div class="row"><h2>Today's menu</h2><button id="edit" class="plain">Edit menu</button></div><div id="foods"></div></section>
+<aside class="receipt"><h2 id="ticketTitle">Order ticket</h2><div id="lines" class="ticket"></div><div class="line"><span>Subtotal</span><span id="sub"></span></div><div class="line"><span>Tax (6%)</span><span id="tax"></span></div><div class="line total"><strong>Total</strong><strong id="total"></strong></div><button class="primary" id="checkout">Finish order</button></aside></div>
+</main>
+<dialog id="dialog"><form id="form"><h2>Edit menu</h2><p>Set one to five items. Use one word per name.</p><div id="rows"></div><button type="button" class="plain" id="more">Add item</button><p id="notice" class="muted"></p><div class="actions"><button class="primary">Save menu</button><button type="button" class="plain" id="cancel">Cancel</button></div></form></dialog><div role="status" id="status" class="sr"></div>
+<script>
+const el=id=>document.getElementById(id);
+const cash=cents=>'$'+(cents/100).toFixed(2);
+let menu=[{name:'Burger',price:400},{name:'Fries',price:200},{name:'Lemonade',price:150}];
+let quantities=menu.map(()=>0),finished=false;
+function node(tag,text,cls){const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n}
+function btn(text,label,cls,act){const b=node('button',text,cls);b.type='button';b.setAttribute('aria-label',label);b.onclick=act;return b}
+function render(focusLabel){
+ const foods=el('foods'),lines=el('lines');foods.replaceChildren();lines.replaceChildren();let subtotal=0;
+ menu.forEach((item,i)=>{
+ const food=node('div','','food');const plus=btn('+','Add '+item.name,'plus',()=>{quantities[i]++;render('Add '+item.name);el('status').textContent=item.name+' quantity '+quantities[i]});plus.disabled=finished;
+ food.append(node('span',String(i+1).padStart(2,'0'),'num'),node('strong',item.name),node('span',cash(item.price),'mono'),plus);foods.append(food);
+ if(!quantities[i])return;const cost=item.price*quantities[i];subtotal+=cost;const line=node('div','','line');line.append(node('span',quantities[i]+' × '+item.name));
+ const amount=node('span',cash(cost));if(!finished){amount.append(' ',btn('−','Remove one '+item.name,'minus',()=>{quantities[i]--;render(quantities[i]?'Remove one '+item.name:'Add '+item.name);el('status').textContent=item.name+' quantity '+quantities[i]}))}line.append(amount);lines.append(line)
+ });if(!lines.childElementCount)lines.append(node('p','No items yet.','muted empty'));
+ const tax=Math.round(subtotal*6/100);el('sub').textContent=cash(subtotal);el('tax').textContent=cash(tax);el('total').textContent=cash(subtotal+tax);
+ el('ticketTitle').textContent=finished?'Final receipt':'Order ticket';el('checkout').textContent=finished?'Start next order':'Finish order';el('checkout').disabled=!quantities.some(Boolean);if(focusLabel)[...document.querySelectorAll('[aria-label]')].find(b=>b.getAttribute('aria-label')===focusLabel)?.focus()
+}
+el('checkout').onclick=()=>{if(finished){quantities=menu.map(()=>0);finished=false;render();el('foods').querySelector('button').focus()}else{finished=true;render()}el('status').textContent=finished?'Order finished.':'New order started.'};
+function editRow(name='',price=''){
+ const r=node('div','','editrow'),n=document.createElement('input'),p=document.createElement('input');n.required=true;n.maxLength=40;n.pattern='\\S+';n.title='Use one word';n.value=name;p.type='number';p.required=true;p.min='0';p.max='999999';p.step='.01';p.value=price;
+ const nl=node('label','Item name'),pl=node('label','Price ($)');nl.append(n);pl.append(p);r.append(nl,pl,btn('×','Remove menu row','plain',()=>{r.remove();rowLimits()}));el('rows').append(r);rowLimits();return n
+}
+function rowLimits(){const rows=[...el('rows').children];el('more').disabled=rows.length>=5;rows.forEach(r=>r.querySelector('button').disabled=rows.length===1)}
+el('edit').onclick=()=>{el('rows').replaceChildren();menu.forEach(i=>editRow(i.name,(i.price/100).toFixed(2)));el('notice').textContent=quantities.some(Boolean)?'Saving this menu starts a new order.':'';el('dialog').showModal()};el('more').onclick=()=>editRow().focus();el('cancel').onclick=()=>el('dialog').close();
+el('form').onsubmit=e=>{e.preventDefault();menu=[...el('rows').children].map(r=>{const [n,p]=r.querySelectorAll('input');return {name:n.value,price:Math.round(Number(p.value)*100)}});quantities=menu.map(()=>0);finished=false;el('dialog').close();render();el('status').textContent='Menu saved.'};
+render();
+</script></html>
